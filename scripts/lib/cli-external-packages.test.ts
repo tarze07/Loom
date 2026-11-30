@@ -65,12 +65,17 @@ describe("minimal corporate build profile", () => {
     effect: "4.1.2",
   };
 
-  it("keeps only node-pty and fff-node on Linux in minimal CLI profile", () => {
+  it("keeps only core runtime packages on Linux in minimal CLI profile", () => {
     const selected = selectCliRuntimeExternalDependencies(sampleServerDeps, {
       profile: "minimal",
       platform: "linux",
     });
-    assert.deepStrictEqual(Object.keys(selected).sort(), ["@ff-labs/fff-node", "node-pty"]);
+    assert.deepStrictEqual(Object.keys(selected).sort(), [
+      "@ff-labs/fff-node",
+      "node-pty",
+      "undici",
+      "zod",
+    ]);
   });
 
   it("keeps ffi-rs on Windows for GPO registry reading in minimal CLI profile", () => {
@@ -82,6 +87,8 @@ describe("minimal corporate build profile", () => {
       "@ff-labs/fff-node",
       "ffi-rs",
       "node-pty",
+      "undici",
+      "zod",
     ]);
   });
 

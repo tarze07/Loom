@@ -173,7 +173,7 @@ jobs:
         shell: bash
         run: |
           node scripts/smoke-cli-archive.ts \
-            --archive "release-win/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
+            --archive "release-win/release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
             --expect-version "${{ needs.build_bundle.outputs.version }}"
       - name: Test install.ps1 offline and shim behavior on Windows x64
         shell: bash
@@ -194,12 +194,22 @@ jobs:
         with:
           name: js-bundle
           path: apps
-      - name: Package minimal Linux x64 Desktop (.deb + AppImage)
+      - name: Package minimal Linux x64 Desktop (AppImage)
         run: |
           node scripts/build-desktop-artifact.ts \
             --platform linux \
             --arch x64 \
-            --target AppImage,deb \
+            --target AppImage \
+            --profile minimal \
+            --build-version "${{ needs.build_bundle.outputs.version }}" \
+            --skip-build \
+            --output-dir release-desktop-linux-x64
+      - name: Package minimal Linux x64 Desktop (.deb)
+        run: |
+          node scripts/build-desktop-artifact.ts \
+            --platform linux \
+            --arch x64 \
+            --target deb \
             --profile minimal \
             --build-version "${{ needs.build_bundle.outputs.version }}" \
             --skip-build \
@@ -214,7 +224,7 @@ jobs:
     name: Desktop Minimal (Windows x64)
     if: inputs.build_desktop
     needs: build_bundle
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -224,6 +234,7 @@ jobs:
           name: js-bundle
           path: apps
       - name: Package minimal Windows x64 Desktop (NSIS)
+        shell: bash
         run: |
           node scripts/build-desktop-artifact.ts \
             --platform win \
