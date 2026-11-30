@@ -58,10 +58,10 @@ export interface CliRuntimeExternalSelectionOptions {
   readonly platform?: RuntimeTargetPlatform;
 }
 
-// Core native packages retained in minimal/corporate builds. Optional modules
+// Core packages retained in minimal/corporate builds. Optional native/SDK modules
 // (playwright-core, transcribe-cpp, @cursor/sdk, @napi-rs/keyring, etc.) remain
 // external to the bundler and degrade gracefully when absent on disk.
-const MINIMAL_CLI_RUNTIME_EXTERNAL_PREFIXES = ["node-pty", "@ff-labs/"] as const;
+const MINIMAL_CLI_RUNTIME_EXTERNAL_PREFIXES = ["node-pty", "@ff-labs/", "undici", "zod"] as const;
 const WINDOWS_MINIMAL_CLI_RUNTIME_EXTERNAL_PREFIXES = ["ffi-rs", "@yuuang/"] as const;
 
 export function isMinimalCliRuntimeExternalDependency(

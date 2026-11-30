@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ci-deps
+      - name: Install libsecret-1-dev for desktop build
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
       - id: meta
         run: |
           VERSION="${{ inputs.version }}"
@@ -59,6 +61,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Build Linux x64 single-executable
         run: node apps/server/scripts/cli.ts build-exe
       - name: Package minimal Linux x64 CLI archive
@@ -84,6 +87,21 @@ jobs:
             --profile minimal \
             --archive "release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-linux-x64.tar.gz" \
             --output-dir release-corporate-linux-x64
+      - name: Verify offline air-gapped install in bare container (no Node.js, no network)
+        run: |
+          docker run --rm --network=none \
+            -v "$PWD/release-corporate-linux-x64:/bundle:ro" \
+            debian:bookworm-slim \
+            sh -eu -c '
+              sh /bundle/install.sh \
+                --archive "/bundle/v${{ needs.build_bundle.outputs.version }}/loom-${{ needs.build_bundle.outputs.version }}-minimal-linux-x64.tar.gz" \
+                --checksums "/bundle/v${{ needs.build_bundle.outputs.version }}/SHA256SUMS" \
+                --home /tmp/loom-home \
+                --bin-dir /tmp/loom-bin \
+                --no-modify-path \
+                --non-interactive
+              /tmp/loom-bin/loom --version
+            '
       - uses: actions/upload-artifact@v4
         with:
           name: cli-minimal-linux-x64
@@ -105,6 +123,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Cross-build Windows x64 single-executable
         run: node apps/server/scripts/cli.ts build-exe --target win-x64
       - name: Package minimal Windows x64 CLI archive
@@ -116,6 +135,8 @@ jobs:
             --profile minimal \
             --without-resource-monitor \
             --output-dir release-cli
+      - name: Generate Windows GPO policy templates (ADMX/ADML)
+        run: node apps/server/dist/bin.mjs policy templates release-policy-templates
       - name: Assemble Windows x64 corporate offline bundle
         run: |
           node scripts/build-corporate-bundle.ts \
@@ -124,6 +145,7 @@ jobs:
             --arch x64 \
             --profile minimal \
             --archive "release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
+            --policy-templates-dir release-policy-templates/windows \
             --output-dir release-corporate-win-x64
       - uses: actions/upload-artifact@v4
         with:
@@ -134,7 +156,7 @@ jobs:
           retention-days: 14
 
   verify_cli_win_x64:
-    name: Smoke Test CLI Minimal (Windows x64)
+    name: Smoke Test CLI Minimal & install.ps1 (Windows x64)
     needs: [build_bundle, cli_win_x64]
     runs-on: windows-latest
     timeout-minutes: 20
@@ -151,8 +173,27 @@ jobs:
         shell: bash
         run: |
           node scripts/smoke-cli-archive.ts \
-            --archive "release-win/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
+            --archive "release-win/release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
             --expect-version "${{ needs.build_bundle.outputs.version }}"
+      - name: Verify install.ps1 offline install on Windows x64
+        shell: pwsh
+        run: |
+          $version = "${{ needs.build_bundle.outputs.version }}"
+          $homeDir = Join-Path $env:RUNNER_TEMP "loom-win-offline-home"
+          $binDir = Join-Path $env:RUNNER_TEMP "loom-win-offline-bin"
+          $bundle = "release-win\release-corporate-win-x64"
+          & "$bundle\install.ps1" `
+            -ArchivePath "$bundle\v$version\loom-$version-minimal-win32-x64.zip" `
+            -ChecksumsPath "$bundle\v$version\SHA256SUMS" `
+            -LoomHome $homeDir `
+            -BinDir $binDir `
+            -NoModifyPath `
+            -NonInteractive
+          $out = & (Join-Path $binDir "loom.cmd") --version
+          Write-Host "Installed Windows CLI output: $out"
+          if ($LASTEXITCODE -ne 0 -or ($out -notmatch [regex]::Escape($version))) {
+            throw "Unexpected loom --version output: $out"
+          }
 
   desktop_linux_x64:
     name: Desktop Minimal (Linux x64)
@@ -163,15 +204,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ci-deps
+      - name: Install Linux desktop packaging prerequisites
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config imagemagick
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
-      - name: Package minimal Linux x64 Desktop (.deb + AppImage)
+          path: apps
+      - name: Package minimal Linux x64 Desktop (AppImage)
         run: |
           node scripts/build-desktop-artifact.ts \
             --platform linux \
             --arch x64 \
-            --target AppImage,deb \
+            --target AppImage \
+            --profile minimal \
+            --build-version "${{ needs.build_bundle.outputs.version }}" \
+            --skip-build \
+            --output-dir release-desktop-linux-x64
+      - name: Package minimal Linux x64 Desktop (.deb)
+        run: |
+          node scripts/build-desktop-artifact.ts \
+            --platform linux \
+            --arch x64 \
+            --target deb \
             --profile minimal \
             --build-version "${{ needs.build_bundle.outputs.version }}" \
             --skip-build \
@@ -186,7 +240,7 @@ jobs:
     name: Desktop Minimal (Windows x64)
     if: inputs.build_desktop
     needs: build_bundle
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -194,15 +248,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Package minimal Windows x64 Desktop (NSIS)
+        shell: pwsh
         run: |
-          node scripts/build-desktop-artifact.ts \
-            --platform win \
-            --arch x64 \
-            --target nsis \
-            --profile minimal \
-            --build-version "${{ needs.build_bundle.outputs.version }}" \
-            --skip-build \
+          $env:PATH = "$env:USERPROFILE\.vite-plus\bin;$env:PATH"
+          node scripts/build-desktop-artifact.ts `
+            --platform win `
+            --arch x64 `
+            --target nsis `
+            --profile minimal `
+            --build-version "${{ needs.build_bundle.outputs.version }}" `
+            --skip-build `
             --output-dir release-desktop-win-x64
       - uses: actions/upload-artifact@v4
         with:
