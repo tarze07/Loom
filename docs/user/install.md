@@ -123,7 +123,8 @@ or use a package manager:
 | Windows (Scoop)    | `scoop install extras/loom`                                |
 | macOS              | `brew install --cask loom`                                 |
 | Debian, Ubuntu     | `sudo apt install ./Loom-Code-*.deb`                       |
-| Arch Linux         | `yay -S loom-bin`                                          |
+| Arch Linux         | `sudo pacman -U ./Loom-Code-*.pacman`                      |
+| Arch Linux (AUR)   | `yay -S loom-bin`                                          |
 | Arch Linux nightly | `yay -S loom-nightly-bin`                                  |
 | Nix                | `nix profile add github:NixOS/nixpkgs/nixos-unstable#loom` |
 

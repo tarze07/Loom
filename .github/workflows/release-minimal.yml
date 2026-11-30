@@ -230,6 +230,16 @@ jobs:
             --build-version "${{ needs.build_bundle.outputs.version }}" \
             --skip-build \
             --output-dir release-desktop-linux-x64
+      - name: Package minimal Linux x64 Desktop (Arch Linux .pacman)
+        run: |
+          node scripts/build-desktop-artifact.ts \
+            --platform linux \
+            --arch x64 \
+            --target pacman \
+            --profile minimal \
+            --build-version "${{ needs.build_bundle.outputs.version }}" \
+            --skip-build \
+            --output-dir release-desktop-linux-x64
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-minimal-linux-x64
@@ -281,10 +291,10 @@ jobs:
       - name: Collect release assets and generate SHA256SUMS
         run: |
           mkdir -p release-final
-          find dist-all -maxdepth 3 -type f \( -name 'loom-*.tar.gz' -o -name 'loom-*.zip' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.exe' -o -name 'sbom-*.cdx.json' \) -exec cp {} release-final/ \;
+          find dist-all -maxdepth 3 -type f \( -name 'loom-*.tar.gz' -o -name 'loom-*.zip' -o -name '*.deb' -o -name '*.pacman' -o -name '*.AppImage' -o -name '*.exe' -o -name 'sbom-*.cdx.json' \) -exec cp {} release-final/ \;
           cp scripts/install.sh scripts/install.ps1 release-final/
           printf 'v%s\n' "${{ needs.build_bundle.outputs.version }}" > release-final/latest.txt
-          (cd release-final && sha256sum loom-* *.deb *.AppImage *.exe 2>/dev/null || true) > release-final/SHA256SUMS
+          (cd release-final && sha256sum loom-* *.deb *.pacman *.AppImage *.exe 2>/dev/null || true) > release-final/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: loom-minimal-release-${{ needs.build_bundle.outputs.version }}
@@ -296,7 +306,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ needs.build_bundle.outputs.version }}"
-          gh release create "$TAG" release-final/* \
-            --title "Loom ${TAG} (Minimal Corporate Build)" \
-            --notes "Minimal corporate build for Linux x64 and Windows x64 (CLI + Desktop) with SHA256SUMS and CycloneDX SBOM." \
-            --prerelease
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-final/* --clobber
+          else
+            gh release create "$TAG" release-final/* \
+              --title "Loom ${TAG} (Minimal Corporate Build)" \
+              --notes "Minimal corporate build for Linux x64 (Debian/Ubuntu .deb, Arch Linux .pacman, AppImage) and Windows x64 (CLI + Desktop) with SHA256SUMS and CycloneDX SBOM." \
+              --prerelease
+          fi
