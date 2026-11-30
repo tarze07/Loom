@@ -61,6 +61,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Build Linux x64 single-executable
         run: node apps/server/scripts/cli.ts build-exe
       - name: Package minimal Linux x64 CLI archive
@@ -122,6 +123,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Cross-build Windows x64 single-executable
         run: node apps/server/scripts/cli.ts build-exe --target win-x64
       - name: Package minimal Windows x64 CLI archive
@@ -186,9 +188,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ci-deps
+      - name: Install Linux desktop packaging prerequisites
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config imagemagick
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Package minimal Linux x64 Desktop (.deb + AppImage)
         run: |
           node scripts/build-desktop-artifact.ts \
@@ -217,6 +222,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: js-bundle
+          path: apps
       - name: Package minimal Windows x64 Desktop (NSIS)
         run: |
           node scripts/build-desktop-artifact.ts \
