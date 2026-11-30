@@ -250,15 +250,16 @@ jobs:
           name: js-bundle
           path: apps
       - name: Package minimal Windows x64 Desktop (NSIS)
-        shell: bash
+        shell: pwsh
         run: |
-          node scripts/build-desktop-artifact.ts \
-            --platform win \
-            --arch x64 \
-            --target nsis \
-            --profile minimal \
-            --build-version "${{ needs.build_bundle.outputs.version }}" \
-            --skip-build \
+          $env:PATH = "$env:USERPROFILE\.vite-plus\bin;$env:PATH"
+          node scripts/build-desktop-artifact.ts `
+            --platform win `
+            --arch x64 `
+            --target nsis `
+            --profile minimal `
+            --build-version "${{ needs.build_bundle.outputs.version }}" `
+            --skip-build `
             --output-dir release-desktop-win-x64
       - uses: actions/upload-artifact@v4
         with:
