@@ -2429,6 +2429,22 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         "xdg-utils",
       ],
     };
+    buildConfig.pacman = {
+      fpm: [
+        `${path.join(repoRoot, "apps/desktop/resources/linux/com.loom.app.metainfo.xml")}=/usr/share/metainfo/com.loom.app.metainfo.xml`,
+        `${path.join(repoRoot, "LICENSE")}=/usr/share/licenses/loom/LICENSE`,
+      ],
+      depends: [
+        "alsa-lib",
+        "gtk3",
+        "libnotify",
+        "libsecret",
+        "libxss",
+        "libxtst",
+        "nss",
+        "xdg-utils",
+      ],
+    };
   }
 
   if (platform === "win") {
