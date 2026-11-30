@@ -158,6 +158,7 @@ const buildCorporateBundle = Effect.fn("buildCorporateBundle")(function* (input:
   readonly profile: typeof BuildProfile.Type;
   readonly archive: string;
   readonly desktopArtifact: Option.Option<string>;
+  readonly policyTemplatesDir: Option.Option<string>;
   readonly outputDir: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
@@ -170,6 +171,10 @@ const buildCorporateBundle = Effect.fn("buildCorporateBundle")(function* (input:
   const desktopArtifactPath = Option.getOrUndefined(input.desktopArtifact);
   if (desktopArtifactPath !== undefined && !(yield* fs.exists(desktopArtifactPath))) {
     return yield* new CorporateBundleInputMissingError({ inputPath: desktopArtifactPath });
+  }
+  const policyTemplatesDirPath = Option.getOrUndefined(input.policyTemplatesDir);
+  if (policyTemplatesDirPath !== undefined && !(yield* fs.exists(policyTemplatesDirPath))) {
+    return yield* new CorporateBundleInputMissingError({ inputPath: policyTemplatesDirPath });
   }
 
   const workspace = yield* decodeWorkspaceConfig(
@@ -245,6 +250,9 @@ const buildCorporateBundle = Effect.fn("buildCorporateBundle")(function* (input:
     path.join(input.outputDir, "policy.example.json"),
     `${yield* encodePrettyJson(CORPORATE_POLICY_TEMPLATE)}\n`,
   );
+  if (policyTemplatesDirPath !== undefined) {
+    yield* fs.copy(policyTemplatesDirPath, path.join(input.outputDir, "policy-templates"));
+  }
 
   const readme =
     input.platform === "win"
@@ -260,7 +268,7 @@ const buildCorporateBundle = Effect.fn("buildCorporateBundle")(function* (input:
           "  .\\install.ps1",
           "",
           "Managed Policy:",
-          "  Edit policy.example.json and deploy to C:\\Program Files\\Loom\\policy.json or via Windows GPO.",
+          "  Edit policy.example.json and deploy to C:\\Program Files\\Loom\\policy.json or via Windows GPO (ADMX/ADML).",
           "",
         ].join("\r\n")
       : [
@@ -295,6 +303,12 @@ const command = Command.make(
     ),
     desktopArtifact: Flag.String("desktop-artifact").pipe(
       Flag.withDescription("Optional path to the built Desktop installer (.deb, AppImage, .exe)."),
+      Flag.optional,
+    ),
+    policyTemplatesDir: Flag.String("policy-templates-dir").pipe(
+      Flag.withDescription(
+        "Optional directory containing generated policy templates (for example Windows ADMX/ADML).",
+      ),
       Flag.optional,
     ),
     outputDir: Flag.String("output-dir").pipe(Flag.withDefault("release-corporate")),

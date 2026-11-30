@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-ci-deps
+      - name: Install libsecret-1-dev for desktop build
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
       - id: meta
         run: |
           VERSION="${{ inputs.version }}"
@@ -84,6 +86,21 @@ jobs:
             --profile minimal \
             --archive "release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-linux-x64.tar.gz" \
             --output-dir release-corporate-linux-x64
+      - name: Verify offline air-gapped install in bare container (no Node.js, no network)
+        run: |
+          docker run --rm --network=none \
+            -v "$PWD/release-corporate-linux-x64:/bundle:ro" \
+            debian:bookworm-slim \
+            sh -eu -c '
+              sh /bundle/install.sh \
+                --archive "/bundle/v${{ needs.build_bundle.outputs.version }}/loom-${{ needs.build_bundle.outputs.version }}-minimal-linux-x64.tar.gz" \
+                --checksums "/bundle/v${{ needs.build_bundle.outputs.version }}/SHA256SUMS" \
+                --home /tmp/loom-home \
+                --bin-dir /tmp/loom-bin \
+                --no-modify-path \
+                --non-interactive
+              /tmp/loom-bin/loom --version
+            '
       - uses: actions/upload-artifact@v4
         with:
           name: cli-minimal-linux-x64
@@ -116,6 +133,8 @@ jobs:
             --profile minimal \
             --without-resource-monitor \
             --output-dir release-cli
+      - name: Generate Windows GPO policy templates (ADMX/ADML)
+        run: node apps/server/dist/bin.mjs policy templates release-policy-templates
       - name: Assemble Windows x64 corporate offline bundle
         run: |
           node scripts/build-corporate-bundle.ts \
@@ -124,6 +143,7 @@ jobs:
             --arch x64 \
             --profile minimal \
             --archive "release-cli/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
+            --policy-templates-dir release-policy-templates/windows \
             --output-dir release-corporate-win-x64
       - uses: actions/upload-artifact@v4
         with:
@@ -134,7 +154,7 @@ jobs:
           retention-days: 14
 
   verify_cli_win_x64:
-    name: Smoke Test CLI Minimal (Windows x64)
+    name: Smoke Test CLI Minimal & install.ps1 (Windows x64)
     needs: [build_bundle, cli_win_x64]
     runs-on: windows-latest
     timeout-minutes: 20
@@ -153,6 +173,9 @@ jobs:
           node scripts/smoke-cli-archive.ts \
             --archive "release-win/loom-${{ needs.build_bundle.outputs.version }}-minimal-win32-x64.zip" \
             --expect-version "${{ needs.build_bundle.outputs.version }}"
+      - name: Test install.ps1 offline and shim behavior on Windows x64
+        shell: bash
+        run: vp test run scripts/install.test.ts
 
   desktop_linux_x64:
     name: Desktop Minimal (Linux x64)

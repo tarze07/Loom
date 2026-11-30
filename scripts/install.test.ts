@@ -604,3 +604,74 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
     });
   },
 );
+
+describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")(
+  "install.ps1 corporate offline and mirror modes",
+  () => {
+    it("installs a minimal zip archive offline with SHA256SUMS and -NoModifyPath", async () => {
+      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "loom-ps1-offline-"));
+      try {
+        const version = "0.1.9";
+        const arch = HostProcess.Architecture.defaultValue();
+        const stem = `loom-${version}-minimal-win32-${arch}`;
+        const archiveName = `${stem}.zip`;
+        await NodeFSP.mkdir(NodePath.join(root, stem));
+        // Reuse the host Node binary as a runnable loom.exe stub whose `--version` exits 0.
+        await NodeFSP.copyFile(process.execPath, NodePath.join(root, stem, "loom.exe"));
+        const archivePath = NodePath.join(root, archiveName);
+        NodeChildProcess.execFileSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            `Compress-Archive -Path '${NodePath.join(root, stem)}' -DestinationPath '${archivePath}' -Force`,
+          ],
+          { encoding: "utf8" },
+        );
+        const archive = await NodeFSP.readFile(archivePath);
+        const digest = NodeCrypto.createHash("sha256").update(archive).digest("hex");
+        const checksumsPath = NodePath.join(root, "SHA256SUMS");
+        await NodeFSP.writeFile(checksumsPath, `${digest}  ${archiveName}\n`);
+
+        const home = NodePath.join(root, "home");
+        const binDir = NodePath.join(root, "bin");
+        const result = NodeChildProcess.spawnSync(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            NodePath.resolve(import.meta.dirname, "install.ps1"),
+            "-ArchivePath",
+            archivePath,
+            "-ChecksumsPath",
+            checksumsPath,
+            "-NoModifyPath",
+            "-NonInteractive",
+          ],
+          {
+            env: {
+              ...process.env,
+              LOOM_HOME: home,
+              LOOM_INSTALL_BIN_DIR: binDir,
+              LOOM_VERSION: "",
+              LOOM_RELEASE_BASE_URL: "http://127.0.0.1:1",
+            },
+            encoding: "utf8",
+          },
+        );
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        expect(result.stderr).toContain(`Installed Loom ${version}`);
+        expect(
+          await NodeFSP.readFile(
+            NodePath.join(home, "runtime", "versions", version, ".install-complete"),
+            "utf8",
+          ),
+        ).toBe(version);
+      } finally {
+        await NodeFSP.rm(root, { recursive: true, force: true });
+      }
+    });
+  },
+);
