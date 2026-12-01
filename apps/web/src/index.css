@@ -676,37 +676,38 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(loom-mob
     background-color: color-mix(in oklab, var(--primary) 45%, transparent);
   }
   :root {
-    /* Keep the original Loom artwork palettes as the defaults. Built-in
-       themes override them with their own pigments in the components layer. */
-    --stage-art-top: oklch(0.782169 0.123386 240.226);
-    --stage-art-mid: oklch(0.616111 0.195824 259.735);
-    --stage-art-bottom: oklch(0.441553 0.232394 265.474);
-    --stage-art-highlight: oklch(0.951597 0.037289 215.482);
-    --stage-art-secondary: oklch(0.794668 0.12136 235.46);
-    --stage-art-tertiary: oklch(0.678991 0.170261 275.365);
-    --stage-art-line: oklch(0.959666 0.029238 218.179);
-    --stage-art-celeste-highlight: oklch(0.968763 0.045822 196.42);
-    --stage-art-celeste-secondary: oklch(0.827395 0.126071 211.26);
-    --stage-art-violet-highlight: oklch(0.895381 0.053248 286.447);
-    --stage-art-grid-line: oklch(0.966822 0.01757 239.99);
-    --stage-night-base-top: oklch(0.283792 0.117327 297.201);
-    --stage-night-base-mid: oklch(0.227147 0.086086 277.99);
-    --stage-night-base-bottom: oklch(0.200528 0.055699 261.216);
+    /* Loom Code dark midnight-navy and cyan-slate artwork palette as the
+       default. Built-in themes override these with their own pigments in the
+       components layer. */
+    --stage-art-top: oklch(0.46 0.052 232);
+    --stage-art-mid: oklch(0.32 0.044 248);
+    --stage-art-bottom: oklch(0.225 0.028 260);
+    --stage-art-highlight: oklch(0.86 0.045 212);
+    --stage-art-secondary: oklch(0.56 0.068 228);
+    --stage-art-tertiary: oklch(0.48 0.055 268);
+    --stage-art-line: oklch(0.88 0.032 218);
+    --stage-art-celeste-highlight: oklch(0.88 0.058 205);
+    --stage-art-celeste-secondary: oklch(0.62 0.072 220);
+    --stage-art-violet-highlight: oklch(0.76 0.048 272);
+    --stage-art-grid-line: oklch(0.88 0.024 232);
+    --stage-night-base-top: oklch(0.29 0.044 238);
+    --stage-night-base-mid: oklch(0.24 0.034 252);
+    --stage-night-base-bottom: oklch(0.195 0.025 262);
     --stage-night-top: var(--stage-night-base-top);
     --stage-night-mid: var(--stage-night-base-mid);
     --stage-night-bottom: var(--stage-night-base-bottom);
-    --stage-night-highlight: oklch(0.707246 0.157418 252.091);
-    --stage-night-secondary: oklch(0.600473 0.182225 277.296);
-    --stage-night-tertiary: oklch(0.62583 0.210886 305.994);
-    --stage-night-line: oklch(0.938794 0.029114 273.103);
-    --stage-night-glow-highlight: oklch(0.553749 0.176543 271.958);
-    --stage-night-glow-secondary: oklch(0.345571 0.117466 273.568);
-    --stage-night-sparkle: oklch(0.880867 0.057747 269.011);
+    --stage-night-highlight: oklch(0.74 0.068 218);
+    --stage-night-secondary: oklch(0.54 0.062 236);
+    --stage-night-tertiary: oklch(0.5 0.06 268);
+    --stage-night-line: oklch(0.9 0.026 226);
+    --stage-night-glow-highlight: oklch(0.58 0.072 220);
+    --stage-night-glow-secondary: oklch(0.36 0.048 242);
+    --stage-night-sparkle: oklch(0.88 0.04 214);
 
     @variant dark {
-      --stage-art-top: oklch(0.581473 0.149124 256.9);
-      --stage-art-mid: oklch(0.456509 0.159377 261.945);
-      --stage-art-bottom: oklch(0.291327 0.136578 267.649);
+      --stage-art-top: oklch(0.39 0.048 232);
+      --stage-art-mid: oklch(0.285 0.038 248);
+      --stage-art-bottom: oklch(0.21 0.026 260);
     }
   }
 
