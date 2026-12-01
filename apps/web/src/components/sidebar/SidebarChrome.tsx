@@ -37,6 +37,7 @@ import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import loomCodeSidebarLogo from "../../assets/loom-code-sidebar.png";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -180,8 +181,10 @@ function SidebarBrandMark({ onBackdrop: _onBackdrop }: { onBackdrop: boolean }) 
     <span className="inline-flex min-w-0 items-center">
       <img
         alt="Loom Code"
-        className="h-6 w-auto shrink-0 rounded-sm object-contain"
-        src="/loom-code-logo.png"
+        className="h-7 w-auto shrink-0 rounded-md border border-white/10 object-cover shadow-xs"
+        height={28}
+        src={loomCodeSidebarLogo}
+        width={112}
       />
     </span>
   );
