@@ -39,6 +39,9 @@ The desktop app includes the `loom` command; see [The `loom` command](./install.
 and beside each control the policy locks, with a link to `supportUrl` if you set one. [`settings`](#settings)
 sets defaults and locks, and [`limits`](#limits) restricts what Loom may do.
 
+For a locked-down setup that allows only Codex and Claude in Supervised mode on this machine, start from
+[policy-codex-claude.json](./examples/policy-codex-claude.json) and set its organization and binary paths.
+
 Every user on the machine can read the policy, so do not put credentials in it.
 
 ## Where the policy goes
