@@ -12,6 +12,7 @@ import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import {
+  CLI_RELEASE_BASE_URL_ENV,
   CLI_RELEASE_CHECKSUMS_FILE,
   cliArchiveFileName,
   cliArchivePlatformKey,
@@ -178,6 +179,18 @@ const fetchReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_release_asset")(
   );
 });
 
+// Loom never falls back to GitHub releases; installs need a mirror the administrator chose.
+const releaseSource = (input: PinnedRuntimeInstallInput) => {
+  const baseUrl = input.releaseBaseUrl?.trim();
+  return baseUrl
+    ? Effect.succeed(baseUrl)
+    : Effect.fail(
+        new PinnedRuntimeInstallError({
+          step: `choosing a release source (set ${CLI_RELEASE_BASE_URL_ENV} to a mirror of Loom's release downloads)`,
+        }),
+      );
+};
+
 const installFromArchive = Effect.fn("cloud.pinned_runtime.install_archive")(function* (
   input: PinnedRuntimeInstallInput,
   stagingDir: string,
@@ -194,7 +207,7 @@ const installFromArchive = Effect.fn("cloud.pinned_runtime.install_archive")(fun
   const { fileName, expected } = yield* publishedArchive(input, platformKey);
   const archive = yield* fetchReleaseAsset(
     httpClient,
-    cliReleaseAssetUrl(input.version, fileName, input.releaseBaseUrl),
+    cliReleaseAssetUrl(input.version, fileName, yield* releaseSource(input)),
     "downloading the t3 release archive",
     input.onProgress,
   );
@@ -253,7 +266,7 @@ const publishedArchive = Effect.fn("cloud.pinned_runtime.published_archive")(fun
     new TextDecoder().decode(
       yield* fetchReleaseAsset(
         input.httpClient,
-        cliReleaseAssetUrl(input.version, CLI_RELEASE_CHECKSUMS_FILE, input.releaseBaseUrl),
+        cliReleaseAssetUrl(input.version, CLI_RELEASE_CHECKSUMS_FILE, yield* releaseSource(input)),
         "downloading the t3 release checksums",
       ),
     ),

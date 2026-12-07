@@ -9,8 +9,9 @@ before it applies a fix or posts anything.
 
 Open the command palette and choose **Triage an issue**. A new thread with no
 project opens, with the triage playbook linked in the message. Choose any
-provider, describe what went wrong after the link, and send. Loom gets the
-source for the server's version while you write.
+provider, describe what went wrong after the link, and send. The agent asks
+before it clones the Loom source from GitHub; without it, the agent works from
+the logs and the database.
 
 Triage runs on the machine of the thread or draft that you have open. With
 nothing open, it uses your primary machine if that supports triage, or else the
