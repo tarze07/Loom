@@ -31,6 +31,11 @@ to pick up the new version. Wait for any remote update already in progress
 before updating; to match a remote client's version, follow
 [Updating Loom](./updating.md).
 
+When the service needs a version that is not installed yet, the server downloads
+it only from the mirror in `LOOM_RELEASE_BASE_URL`
+([Corporate and offline installation](./install.md#corporate-and-offline-installation));
+without one, install that version first with the install scripts.
+
 Pass an exact version (`loom update 0.0.42`) to pin one, `--channel nightly` to
 switch trains, or `--allow-downgrade` to move backwards. `preview` is a
 maintainers' test train: its builds can be broken and are never offered as

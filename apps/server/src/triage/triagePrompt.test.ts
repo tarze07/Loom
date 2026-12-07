@@ -43,24 +43,15 @@ it("context file labels the CLI version as the CLI's, not the user's build", () 
   assert.notInclude(context, "runs inside Loom");
 });
 
-it("in-app context warns the agent off its own server and points at the clone in progress", () => {
+it("in-app context warns the agent off its own server", () => {
   const context = buildTriageContext({
     ...contextInput,
     entry: { kind: "app", client: "Loom Desktop version 0.1.1 on macos" },
     server: "running (pid 42, version 0.1.1); this session runs inside it",
-    sourceClone: {
-      _tag: "cloning",
-      directory: "/home/u/.loom/source/abc123",
-      ref: "v0.1.1",
-      commit: "abc123",
-      serverVersion: "0.1.1",
-    },
   });
   assert.notInclude(context, "Triage CLI version");
   assert.include(context, "- Started from: Loom Desktop version 0.1.1 on macos (");
   assert.include(context, "## This session runs inside Loom");
-  assert.include(context, "/home/u/.loom/source/abc123  (v0.1.1, commit abc123)");
-  assert.include(context, "Wait for it instead of\ncloning again.");
 });
 
 const contextInput = {

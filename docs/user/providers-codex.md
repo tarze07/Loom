@@ -5,8 +5,9 @@ Use your ChatGPT plan or an existing Codex CLI login to code in Loom.
 ## Connect with ChatGPT
 
 Connect during onboarding or in **Settings → Providers**. For a remote machine,
-select that environment first. Loom handles Codex installation; sign in on
-OpenAI and allow sharing of your ChatGPT plan.
+select that environment first. Install Codex on that
+machine first so `codex` is on its PATH; Loom does not download it. Then sign in
+on OpenAI and allow sharing of your ChatGPT plan.
 
 Manage shared usage and credits in ChatGPT through **Manage usage** in Loom.
 If a request uses a feature that ChatGPT sharing does not support, use another

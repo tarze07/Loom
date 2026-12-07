@@ -1,6 +1,20 @@
 {
   "customNotices": [
     {
+      "license": "MIT",
+      "name": "LiteLLM model prices",
+      "sourceUrl": "https://github.com/BerriAI/litellm",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "preamble": [
+            "apps/server/src/usage/model-rates.json is trimmed from LiteLLM's model_prices_and_context_window.json."
+          ],
+          "copyrights": ["Copyright (c) 2023 Berri AI"]
+        }
+      ]
+    },
+    {
       "name": "opencode Office viewers",
       "bundles": ["web"],
       "license": "MIT",
