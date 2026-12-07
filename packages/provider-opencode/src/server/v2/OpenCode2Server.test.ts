@@ -195,13 +195,17 @@ describe("OpenCode2Server external server", () => {
 });
 
 describe("OpenCode2Server passwords", () => {
-  it("hands the spawned server only the Loom password", () => {
+  it("hands the spawned server only the Loom password, with self-updates off", () => {
     const password = Redacted.make("loom-generated");
     const environment = OpenCode2Server.serverEnvironment(
       { PATH: "/bin", OPENCODE_SERVER_PASSWORD: "ambient", OPENCODE_PASSWORD: "ambient" },
       password,
     );
-    assert.deepStrictEqual(environment, { PATH: "/bin", OPENCODE_PASSWORD: "loom-generated" });
+    assert.deepStrictEqual(environment, {
+      OPENCODE_DISABLE_AUTOUPDATE: "1",
+      PATH: "/bin",
+      OPENCODE_PASSWORD: "loom-generated",
+    });
   });
 });
 

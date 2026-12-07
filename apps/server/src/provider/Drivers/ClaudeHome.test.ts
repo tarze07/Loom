@@ -60,7 +60,7 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
   });
 
   it.effect(
-    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes loom unless overridden",
+    "drops the launching Claude session and Electron's run-as-Node flag, labels processes loom, and turns off self-updates unless overridden",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -78,15 +78,18 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
         const instance = [
           { name: "CLAUDE_CODE_ENTRYPOINT", value: "instance", sensitive: false },
           { name: "CLAUDE_EFFORT", value: "low", sensitive: false },
+          { name: "DISABLE_AUTOUPDATER", value: "", sensitive: false },
         ];
 
         expect(yield* mergeClaudeProcessEnvironment({ homePath }, undefined, host)).toEqual({
           CLAUDE_CODE_ENTRYPOINT: "loom",
+          DISABLE_AUTOUPDATER: "1",
           KEEP: "1",
         });
         expect(yield* mergeClaudeProcessEnvironment({ homePath }, instance, host)).toEqual({
           CLAUDE_CODE_ENTRYPOINT: "instance",
           CLAUDE_EFFORT: "low",
+          DISABLE_AUTOUPDATER: "",
           KEEP: "1",
         });
 

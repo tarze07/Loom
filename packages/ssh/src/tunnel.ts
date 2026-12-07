@@ -1,6 +1,5 @@
 import type { DesktopSshEnvironmentBootstrap, DesktopSshEnvironmentTarget } from "@loom/contracts";
 import { waitForHttpReady as waitForHttpReadyShared } from "@loom/shared/httpReadiness";
-import { cliReleaseDownloadBaseUrl } from "@loom/shared/cliRelease";
 import * as KeyedLock from "@loom/shared/KeyedLock";
 import * as NetService from "@loom/shared/Net";
 import { extractJsonObject, fromLenientJson } from "@loom/shared/schemaJson";
@@ -500,6 +499,11 @@ if ! loom_runtime_ready; then
     "Linux x86_64" | "Linux amd64") LOOM_PLATFORM_KEY="linux-x64" ;;
     *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
+  # Loom downloads only from a mirror the user chose, never from GitHub on its own.
+  if [ -z "$LOOM_RELEASE_BASE_URL" ]; then
+    printf 't3 %s is not installed on this host. Install it with https://loom.local/install.sh (LOOM_VERSION=%s), or set LOOM_RELEASE_BASE_URL to a mirror before starting Loom.\\n' "$LOOM_ARCHIVE_VERSION" "$LOOM_ARCHIVE_VERSION" >&2
+    exit 1
+  fi
   LOOM_ARCHIVE="loom-$LOOM_ARCHIVE_VERSION-$LOOM_PLATFORM_KEY.tar.gz"
   LOOM_STAGING="$(mktemp -d "$HOME/.loom/runtime/versions/.staging-XXXXXX")"
   trap 'rm -rf "$LOOM_STAGING" "$LOOM_LOCK"' EXIT
@@ -912,10 +916,7 @@ export function buildRemoteLoomRunnerScript(input?: RemoteLoomRunnerOptions): st
   if (archiveVersion !== "" && !EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
     throw new SshInvalidArchiveVersionError({ archiveVersion });
   }
-  const releaseBaseUrl = cliReleaseDownloadBaseUrl("", input?.releaseBaseUrl ?? undefined).replace(
-    /\/v$/u,
-    "",
-  );
+  const releaseBaseUrl = (input?.releaseBaseUrl?.trim() ?? "").replace(/\/+$/u, "");
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       LOOM_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),

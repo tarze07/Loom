@@ -603,6 +603,8 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
           detached: hostPlatform !== "win32",
           shell: spawnCommand.shell,
           env: {
+            // OpenCode otherwise downloads new versions of itself; users update it themselves.
+            OPENCODE_DISABLE_AUTOUPDATE: "1",
             ...input.environment,
             ...(serverPassword !== undefined ? { OPENCODE_SERVER_PASSWORD: serverPassword } : {}),
             // The value is set explicitly (rather than relying on inheritance) because

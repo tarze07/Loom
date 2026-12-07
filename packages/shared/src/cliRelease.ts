@@ -1,7 +1,6 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-const CLI_RELEASE_REPOSITORY = "tarze07/Loom";
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "LOOM_RELEASE_BASE_URL";
 
@@ -37,15 +36,6 @@ export function cliArchiveTarCommand(
 
 export function cliArchiveFileName(version: string, platformKey: CliArchivePlatformKey): string {
   return `loom-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
-}
-
-const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases/download`;
-
-export function cliReleaseDownloadBaseUrl(
-  version: string,
-  baseUrl: string | undefined = CLI_RELEASE_DEFAULT_BASE_URL,
-): string {
-  return `${(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL).replace(/\/+$/, "")}/v${version}`;
 }
 
 /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */

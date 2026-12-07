@@ -29,6 +29,7 @@ import {
 } from "@loom/provider-core/server/driver";
 import { withInstanceIdentity } from "@loom/provider-core/server/instanceIdentity";
 import { mergeProviderInstanceEnvironment } from "@loom/provider-core/server/instanceEnvironment";
+import { GROK_NO_SELF_UPDATE } from "./probeEnvironment.ts";
 import { discoverGrokSkills } from "./skills.ts";
 import {
   homebrewOwnershipFromCommandPath,
@@ -140,7 +141,10 @@ export const GrokDriver: ProviderDriver<GrokSettings, GrokDriverEnv, Path.Path> 
     const path = yield* Path.Path;
     const host = yield* ProviderHost.ProviderHost;
     const { cwd } = host.paths;
-    const processEnv = yield* mergeProviderInstanceEnvironment(environment);
+    const processEnv = yield* mergeProviderInstanceEnvironment(environment, {
+      ...process.env,
+      ...GROK_NO_SELF_UPDATE,
+    });
     const continuationIdentity = defaultProviderContinuationIdentity({
       driverKind: DRIVER_KIND,
       instanceId,
