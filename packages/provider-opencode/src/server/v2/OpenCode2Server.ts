@@ -47,7 +47,8 @@ export const serverEnvironment = (
   password: Redacted.Redacted,
 ): NodeJS.ProcessEnv => {
   const { OPENCODE_SERVER_PASSWORD: _inherited, ...rest } = environment;
-  return { ...rest, OPENCODE_PASSWORD: Redacted.value(password) };
+  // OpenCode otherwise downloads new versions of itself; users update it themselves.
+  return { OPENCODE_DISABLE_AUTOUPDATE: "1", ...rest, OPENCODE_PASSWORD: Redacted.value(password) };
 };
 
 const httpFailureOf = (cause: unknown): HttpClientError.HttpClientError | undefined => {

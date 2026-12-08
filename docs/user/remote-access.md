@@ -143,8 +143,10 @@ credentials, and agent work stay on the remote machine.
 
 The remote host must be Linux or an Apple Silicon Mac with `curl` or `wget`,
 `tar`, `sha256sum` or `shasum`, and [provider setup](./install.md#providers).
-The first launch downloads Loom's server to `~/.loom/runtime` on the host, so
-it takes longer than later ones.
+Install the same Loom version on the host first with the
+[install scripts](./install.md#command-line). To let the host download it on first launch instead,
+set `LOOM_RELEASE_BASE_URL` to a mirror of Loom's releases in the desktop app's environment; Loom
+does not download it from GitHub.
 Provider CLIs must be on the `PATH` of a non-interactive login shell there;
 check with:
 

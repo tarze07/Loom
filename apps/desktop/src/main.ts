@@ -20,6 +20,7 @@ import * as Electron from "electron";
 
 import * as NetService from "@loom/shared/Net";
 import * as HostProcess from "@loom/shared/HostProcess";
+import { CLI_RELEASE_BASE_URL_ENV } from "@loom/shared/cliRelease";
 import type { RemoteLoomRunnerOptions } from "@loom/ssh/tunnel";
 import serverPackageJson from "../../server/package.json" with { type: "json" };
 
@@ -106,6 +107,7 @@ const layerDesktopEnvironment = Layer.unwrap(
 
 const resolveDesktopSshCliRunner = (
   environment: DesktopEnvironment.DesktopEnvironment["Service"],
+  hostEnvironment: NodeJS.ProcessEnv,
 ): RemoteLoomRunnerOptions => {
   const devRemoteEntryPath = Option.getOrUndefined(environment.devRemoteLoomServerEntryPath);
   if (environment.isDevelopment && devRemoteEntryPath !== undefined) {
@@ -114,14 +116,18 @@ const resolveDesktopSshCliRunner = (
       nodeEngineRange: serverPackageJson.engines.node,
     };
   }
-  return { archiveVersion: environment.appVersion };
+  return {
+    archiveVersion: environment.appVersion,
+    releaseBaseUrl: hostEnvironment[CLI_RELEASE_BASE_URL_ENV] ?? null,
+  };
 };
 
 const layerDesktopSshEnvironment = Layer.unwrap(
   Effect.gen(function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
+    const hostEnvironment = yield* HostProcess.Environment;
     return DesktopSshEnvironment.layer({
-      resolveCliRunner: Effect.succeed(resolveDesktopSshCliRunner(environment)),
+      resolveCliRunner: Effect.succeed(resolveDesktopSshCliRunner(environment, hostEnvironment)),
     });
   }),
 );

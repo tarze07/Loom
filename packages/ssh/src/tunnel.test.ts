@@ -188,11 +188,13 @@ describe("ssh tunnel scripts", () => {
   });
 
   it.each([
-    { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", downloads: false },
-    { host: "Darwin arm64", system: "Darwin", machine: "arm64", downloads: true },
+    { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", mirror: true },
+    { host: "Darwin arm64", system: "Darwin", machine: "arm64", mirror: true },
+    { host: "Darwin arm64", system: "Darwin", machine: "arm64", mirror: false },
   ])(
-    "only downloads a release archive the host can run: $host",
-    ({ system, machine, downloads }) => {
+    "only downloads a release archive the host can run, from a chosen mirror: $host, mirror $mirror",
+    ({ system, machine, mirror }) => {
+      const runnable = machine === "arm64";
       const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "loom-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
@@ -205,24 +207,32 @@ describe("ssh tunnel scripts", () => {
         );
         NodeFS.writeFileSync(
           NodePath.join(bin, "curl"),
-          "#!/bin/sh\necho 'download attempt' >&2\necho 'curl: (6) Could not resolve host: github.com' >&2\nexit 6\n",
+          "#!/bin/sh\necho 'download attempt' >&2\necho 'curl: (6) Could not resolve host: mirror.example.com' >&2\nexit 6\n",
           { mode: 0o755 },
         );
         const runner = NodePath.join(root, "run-t3.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteLoomRunnerScript(ARCHIVE));
+        NodeFS.writeFileSync(
+          runner,
+          SshTunnel.buildRemoteLoomRunnerScript(
+            mirror ? { ...ARCHIVE, releaseBaseUrl: "https://mirror.example.com/loom/" } : ARCHIVE,
+          ),
+        );
         const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
           encoding: "utf8",
           env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
         });
         assert.notEqual(result.status, 0);
-        if (downloads) {
+        if (!runnable) {
+          assert.notInclude(result.stderr, "download attempt");
+          assert.include(result.stderr, "has no t3 release archive.");
+        } else if (mirror) {
           assert.include(result.stderr, "download attempt");
           // A bare curl error does not tell the user that t3 itself could not be downloaded.
           assert.include(result.stderr, ARCHIVE.archiveVersion);
-          assert.include(result.stderr, "https://github.com/tarze07/Loom/releases/download");
+          assert.include(result.stderr, "https://mirror.example.com/loom/v");
         } else {
           assert.notInclude(result.stderr, "download attempt");
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "is not installed on this host");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });

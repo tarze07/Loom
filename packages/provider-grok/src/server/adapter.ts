@@ -59,6 +59,7 @@ import {
   XAiExitPlanModeRequest,
 } from "./xaiAcpExtension.ts";
 import { mergeProviderInstanceEnvironment } from "@loom/provider-core/server/instanceEnvironment";
+import { GROK_NO_SELF_UPDATE } from "./probeEnvironment.ts";
 import { acpPermissionDisposition } from "@loom/provider-acp/server/clientPolicy";
 import {
   findModelConfigOption,
@@ -454,7 +455,10 @@ export const GrokAdapterV2Driver: ProviderAdapterDriver<GrokSettings, GrokAdapte
       return yield* makeGrokAdapterV2({
         instanceId: input.instanceId,
         settings: { ...input.config, enabled: input.enabled },
-        environment: yield* mergeProviderInstanceEnvironment(input.environment, hostEnvironment),
+        environment: yield* mergeProviderInstanceEnvironment(input.environment, {
+          ...hostEnvironment,
+          ...GROK_NO_SELF_UPDATE,
+        }),
         hostPlatform,
         selfInvocation,
         continuationRequests,
